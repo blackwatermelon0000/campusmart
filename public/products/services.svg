@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520">
+  <rect width="720" height="520" fill="#f3e9dd"/>
+  <circle cx="360" cy="250" r="150" fill="#e6d6c6"/>
+  <rect x="206" y="143" width="308" height="204" rx="20" fill="#fffdf9" stroke="#51745b" stroke-width="10"/>
+  <path d="M256 213h208M256 254h142M256 294h174" stroke="#d7c6b6" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="462" cy="320" r="54" fill="#c69a2c"/>
+  <path d="m438 320 17 17 32-37" fill="none" stroke="#fffdf9" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="360" y="454" text-anchor="middle" fill="#4e3325" font-family="Arial,sans-serif" font-size="24" font-weight="700">STUDENT SERVICES</text>
+</svg>

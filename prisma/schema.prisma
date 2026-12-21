@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  BUYER  @map("buyer")
+  VENDOR @map("vendor")
+  ADMIN  @map("admin")
+}
+
+enum VendorStatus {
+  PENDING   @map("pending")
+  APPROVED  @map("approved")
+  SUSPENDED @map("suspended")
+}
+
+enum ProductStatus {
+  DRAFT     @map("draft")
+  PUBLISHED @map("published")
+}
+
+enum OrderStatus {
+  RESERVED  @map("reserved")
+  CONFIRMED @map("confirmed")
+  COMPLETED @map("completed")
+  CANCELLED @map("cancelled")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String         @map("password_hash")
+  name         String
+  role         UserRole       @default(BUYER)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  vendors      Vendor[]
+  orders       Order[]        @relation("BuyerOrders")
+  reviews      Review[]
+  wishlist     WishlistItem[]
+
+  @@map("users")
+}
+
+model Vendor {
+  id          String       @id @default(cuid())
+  ownerId     String       @map("owner_id")
+  slug        String       @unique
+  name        String
+  description String       @default("")
+  status      VendorStatus @default(PENDING)
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  products    Product[]
+
+  @@index([ownerId])
+  @@map("vendors")
+}
+
+model Category {
+  id       String     @id @default(cuid())
+  parentId String?    @map("parent_id")
+  slug     String
+  name     String
+  path     String     @unique
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Product {
+  id           String         @id @default(cuid())
+  vendorId     String         @map("vendor_id")
+  categoryId   String         @map("category_id")
+  title        String
+  description  String         @default("")
+  priceCents   Int            @map("price_cents")
+  stock        Int            @default(0)
+  status       ProductStatus  @default(DRAFT)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  vendor       Vendor         @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  category     Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images       ProductImage[]
+  orderItems   OrderItem[]
+  reviews      Review[]
+  wishlistedBy WishlistItem[]
+
+  @@index([vendorId])
+  @@index([categoryId])
+  @@index([status, categoryId, createdAt, id])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String  @map("product_id")
+  url       String
+  position  Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, position])
+  @@map("product_images")
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  buyerId    String      @map("buyer_id")
+  status     OrderStatus @default(RESERVED)
+  totalCents Int         @map("total_cents")
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  buyer      User        @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: Restrict)
+  items      OrderItem[]
+
+  @@index([buyerId, createdAt])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String  @map("order_id")
+  productId      String  @map("product_id")
+  quantity       Int
+  unitPriceCents Int     @map("unit_price_cents")
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String   @map("product_id")
+  userId    String   @map("user_id")
+  rating    Int
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, userId])
+  @@index([userId])
+  @@index([productId, createdAt])
+  @@map("reviews")
+}
+
+model WishlistItem {
+  userId    String  @map("user_id")
+  productId String  @map("product_id")
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
+  @@map("wishlist_items")
+}

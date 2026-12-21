@@ -1,0 +1,222 @@
+# CampusMart project checklist
+
+Use this as the source-of-truth checklist for the application and GitHub setup. A checked item means it is implemented; a page that only displays demo or placeholder content is not a completed full-stack feature. The final report and presentation are handled separately using [REPORT_GUIDE.md](./REPORT_GUIDE.md) and [PRESENTATION_GUIDE.md](./PRESENTATION_GUIDE.md).
+
+## Keep the implementation simple
+
+- Implement the assignment's stated requirements with the smallest clear solution that works.
+- Use the existing Next.js features, Prisma, local PostgreSQL, and straightforward Server Actions; do not add extra frameworks or architecture unless a requirement needs them.
+- Do not build stretch goals such as Redis, real-time updates, internationalization, parallel routes, or full-text search.
+- Keep any remaining application checks, performance work, and GitHub setup basic and explainable.
+
+## Remaining work in a simple order
+
+1. Complete the remaining database/front-end performance checks, structured logs, and accessibility review.
+2. Verify a production build and deployment feasibility; automate the core browser flow if the project setup supports it simply.
+3. Publish the repository only after GitHub CLI is authenticated as the selected owner.
+
+## Current status
+
+- [x] Next.js 16 App Router and TypeScript project scaffolded.
+- [x] Public marketplace routes, sample catalogue, common layouts, and responsive starter styling created.
+- [x] Coffee-brown theme with restrained mustard and green accents applied.
+- [x] ESLint, TypeScript, production build, and basic HTTP smoke checks passed.
+- [x] Prisma schema, initial migration SQL, PostgreSQL Docker Compose file, and demo seed script prepared.
+- [x] Local PostgreSQL migration applied; verified 500 users, 50 vendors, 2,000 products, and 5,000 orders.
+- [x] Public page and product API reads use the seeded PostgreSQL database; the public cache has a protected revalidation endpoint.
+- [x] Password login/registration and role-gated buyer, vendor, and admin routes are implemented.
+- [x] Buyers can reserve a product; inventory is decremented in a transaction and orders are visible only to their owner.
+- [x] Approved vendors can create, edit, publish, and remove their own product listings.
+- [x] Buyers can save products, review after completed orders, and view their own orders.
+- [x] Vendors can approve or complete reservations for their own products; admins can approve pending shops.
+- [x] Twenty-one focused unit tests cover redirects, product validation, image validation, and price formatting.
+- [x] The buyer overview displays order and wishlist counts, recent activity, and useful next steps.
+- [x] Vendors can upload and display product images; image type, file size, and per-product image count are validated.
+- [x] An automated concurrency test proves only one buyer can reserve the final unit.
+- [x] Core buyer/vendor flows and local image serving have been checked in the browser.
+- [ ] Database and front-end performance checks, structured logs, accessibility review, deployment, and GitHub publication remain.
+
+## Milestone 1 — Foundation, routing, and layouts
+
+### M1.1 Project setup
+
+- [x] Next.js App Router, TypeScript, `src/` directory, and `@/*` import alias.
+- [x] ESLint configured; TypeScript strict mode enabled.
+- [x] Tailwind CSS is active for reset/layout utilities; shared page styles and theme tokens remain in global CSS.
+- [x] `.env.local` and committed-template `.env.example` created.
+- [x] `next.config.ts` created.
+- [x] `next/font` used for the site font; local product artwork rendered with `next/image`.
+
+### M1.2 Required routes
+
+- [x] `/` home with categories and featured products.
+- [x] `/products` catalogue: search, category filter, sort, price filter, and pagination.
+- [x] `/products/[id]` product details and custom not-found page.
+- [x] `/categories/[...path]` nested category browsing.
+- [x] `/vendors` and `/vendors/[slug]` vendor directory and storefront.
+- [x] `/help/[[...slug]]` help index and articles.
+- [x] `/login` and `/register` forms with password hashing, signed sessions, and buyer/vendor role selection.
+- [x] `/account`, `/account/orders`, `/account/orders/[orderId]`, and `/account/wishlist` route shells.
+- [x] `/vendor/dashboard`, `/vendor/products`, `/vendor/products/new`, `/vendor/products/[id]/edit`, and `/vendor/orders` route shells.
+- [x] `/admin`, `/admin/vendors`, and `/admin/reports` route shells.
+- [x] Complete public product, stock, health, and protected `POST /api/revalidate` endpoints.
+
+### M1.3 Route organization
+
+- [x] Route groups used for market, auth, buyer, vendor, and admin sections.
+- [x] Use a private `_components` folder for the product-page-only reviews component.
+
+### M1.4 Layouts and templates
+
+- [x] Root layout provides document structure, font, and metadata template.
+- [x] Marketplace layout provides header, search, navigation, and footer.
+- [x] Buyer, vendor, and admin sections have persistent sidebar layouts.
+- [x] `template.tsx` remounts market pages for a navigation entrance animation.
+
+### M1.5 Special files
+
+- [x] Loading skeletons exist for the main marketplace and account/vendor/admin sections.
+- [x] Segment error boundaries include a working retry button.
+- [x] Global error boundary and root not-found page exist.
+- [x] Product and order not-found pages exist.
+- [ ] Review each major segment for any additional meaningful `loading.tsx`, `error.tsx`, and `not-found.tsx` required by the final data flow.
+
+### M1.6 Navigation
+
+- [x] Internal navigation uses `Link`.
+- [x] Main navigation highlights the active route with `usePathname` and `aria-current`.
+- [x] Search uses `useRouter` and `useSearchParams`, debounces changes, and replaces history rather than adding an entry per keystroke.
+- [x] Add working filter and pagination controls to the catalogue.
+
+## Milestone 2 — Data, rendering, and caching
+
+### M2.1 PostgreSQL and ORM
+
+- [x] Choose PostgreSQL (local service or Docker Compose) with Prisma ORM.
+- [x] Add Prisma models and an initial PostgreSQL migration for the required data model.
+- [x] Add a seed script for 50 vendors, 2,000 products, 500 users, and 5,000 orders.
+- [x] Connect to local PostgreSQL, apply the migration, and verify seeded record counts.
+- [x] Replace in-memory sample products with database-backed reads.
+
+### M2.2 Rendering strategy matrix
+
+- [x] `/help/[[...slug]]` uses `generateStaticParams` for the index and example articles; production build lists them as SSG.
+- [x] `/` uses 60-second revalidation.
+- [x] `/vendors/[slug]` uses 60-second revalidation and vendor paths generated from PostgreSQL.
+- [x] `/products` and `/products/[id]` use cached database queries tagged for on-demand invalidation.
+- [x] `/categories/[...path]` prebuilds category paths from PostgreSQL and links large categories to the paginated catalogue.
+- [x] Newly added categories and vendors can render on their first request.
+- [x] Make `/account/*`, `/vendor/*`, and `/admin/*` request-time rendered from the authenticated user's session and never shared from cache.
+- [x] Product stock badge is a Client Component that polls without reloading the page.
+- [x] Product reviews load asynchronously from PostgreSQL inside the existing Suspense boundary.
+
+### M2.3 Server and Client boundaries
+
+- [x] Search/navigation, stock badge, and error boundaries are small Client Components.
+- [x] Keep interactive client code small; wishlist and reservation forms use Server Actions without extra client state.
+
+### M2.4 Metadata and SEO
+
+- [x] Product and vendor pages have generated metadata.
+- [x] Category pages have generated titles.
+- [x] `sitemap.ts` and `robots.ts` exist.
+- [x] Product pages include Product JSON-LD.
+- [ ] Add Open Graph images for vendor and category pages and verify metadata in production.
+
+### M2.5 Cache invalidation
+
+- [x] Invalidate catalogue and affected product data after product create, edit, and removal.
+- [x] Publishing a draft triggers immediate on-demand revalidation.
+
+## Milestone 3 — Full-stack features and security
+
+### M3.1 Authentication
+
+- [x] Implement registration and login with server-side password hashing.
+- [x] Store sessions in secure, HTTP-only, same-site cookies.
+- [x] Support buyer, vendor, and admin roles.
+- [x] Add basic login rate limiting.
+
+### M3.2 Two-level protection
+
+- [x] Add `proxy.ts` protection for `/account`, `/vendor`, and `/admin`, redirecting to login with a `next` path.
+- [x] Validate `next` as a relative internal path before redirecting after login.
+- [x] Check authentication and role again in each protected route-group Server Component layout.
+- [x] Check data ownership on private buyer order records.
+- [x] Check ownership on private vendor records.
+- [x] Verify a buyer cannot access another buyer's order by guessing its URL.
+
+### M3.3 Server Actions
+
+- [x] Add server-side validation and useful errors for register/login.
+- [x] Add validated create, edit, and remove-listing product actions with vendor ownership checks.
+- [x] Add wishlist action.
+- [x] Add review action restricted to buyers with a completed order for the product.
+- [x] Add vendor order-status update action scoped to the vendor's products.
+- [x] Let admins approve pending vendor accounts.
+
+### M3.4 Concurrency-safe reservations
+
+- [x] Decrement stock atomically with a conditional database update inside a transaction.
+- [x] Return a clear conflict when stock is no longer available.
+- [x] Add an automated concurrent-reservation test/script proving only one buyer gets the final unit.
+
+### M3.5 Redirects and rewrites
+
+- [x] Permanent redirect `/shop/:id` → `/products/:id`.
+- [x] Permanent redirect `/old-help/:path*` → `/help/:path*`.
+- [x] Rewrite `/s/:slug` → `/vendors/:slug`.
+
+### M3.6 Image uploads
+
+- [x] Allow up to five vendor images per product.
+- [x] Validate uploaded image type and size.
+- [x] Store uploads in a local uploads directory excluded from Git.
+- [x] Configure `next/image` for uploaded image sources and prioritize the main product-detail image.
+
+## Milestone 4 — Performance, optimization, and delivery
+
+### M4.1 Database performance
+
+- [ ] Use `EXPLAIN ANALYZE` to identify at least three slow queries on seeded data.
+- [ ] Add justified indexes and record before/after plans and timings.
+- [ ] Identify and fix one N+1 query; record query counts before and after.
+- [ ] Configure connection pooling and explain its role in serverless deployments.
+- [ ] Use keyset pagination for the catalogue and compare deep-page performance with OFFSET.
+
+### M4.2 Front-end performance
+
+- [ ] Run mobile Lighthouse on home, product, and catalogue pages.
+- [ ] Target Performance 85+, SEO 95+, Accessibility 90+, LCP under 2.5s, and CLS under 0.1.
+- [ ] Run bundle analysis, identify the largest Client Component bundle, and reduce it.
+- [ ] Record before/after measurements.
+
+### M4.3 Deployment
+
+- [ ] Deploy the app and production database.
+- [ ] Document the public URL and production environment-variable names without secrets.
+- [ ] Confirm ISR and on-demand revalidation work in production.
+
+### M4.4 Monitoring
+
+- [ ] Add structured server logs with request duration.
+- [x] Make `/api/health` perform a real database ping.
+- [ ] Add slow-query logging or capture `pg_stat_statements` evidence.
+
+## Non-functional requirements and tests
+
+- [x] Use parameterized Prisma queries and keep secrets out of client bundles.
+- [x] Use Server Actions for CSRF-safe mutations and validate inputs server-side.
+- [x] Ensure protected resources have server-side role and ownership checks.
+- [ ] Review keyboard accessibility, labels, focus visibility, contrast, semantic HTML, and image alt text.
+- [x] Make the starter layouts responsive.
+- [x] Add at least 10 meaningful tests, including validation and price logic.
+- [ ] Add one Playwright flow covering registration, browsing, reservation, and order view.
+- [x] Run ESLint, type-check, unit tests, and build successfully for the current implementation.
+
+## GitHub setup
+
+- [ ] Create/publish the `blackwatermelon0000/campusmart` repository after authenticating the GitHub CLI as `blackwatermelon0000`.
+- [ ] Confirm the public repository contains setup, environment, seed, and test instructions, and excludes local environment files and uploads.
+
+The GitHub CLI is signed in to `blackwatermelon0000`; public repository setup is ready.

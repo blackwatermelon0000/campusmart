@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520">
+  <rect width="720" height="520" fill="#f3e9dd"/>
+  <circle cx="580" cy="96" r="118" fill="#e6d6c6"/>
+  <path d="M142 166c0-16 13-29 29-29h180v252H171c-16 0-29-13-29-29z" fill="#c69a2c"/>
+  <path d="M360 137h180c16 0 29 13 29 29v194c0 16-13 29-29 29H360z" fill="#704c37"/>
+  <path d="M360 137v252" stroke="#f5eccf" stroke-width="8"/>
+  <path d="M196 198h105M196 224h94M196 250h115M418 198h104M418 224h82M418 250h104" stroke="#f5eccf" stroke-width="8" stroke-linecap="round"/>
+  <path d="M254 288h212" stroke="#f5eccf" stroke-width="8" stroke-linecap="round"/>
+  <text x="360" y="470" text-anchor="middle" fill="#4e3325" font-family="Arial,sans-serif" font-size="24" font-weight="700">SECOND-HAND BOOKS</text>
+</svg>

@@ -13,7 +13,6 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 
 1. Complete the remaining database/front-end performance checks, structured logs, and accessibility review.
 2. Verify a production build and deployment feasibility; automate the core browser flow if the project setup supports it simply.
-3. Publish the repository only after GitHub CLI is authenticated as the selected owner.
 
 ## Current status
 
@@ -34,7 +33,7 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 - [x] Vendors can upload and display product images; image type, file size, and per-product image count are validated.
 - [x] An automated concurrency test proves only one buyer can reserve the final unit.
 - [x] Core buyer/vendor flows and local image serving have been checked in the browser.
-- [ ] Database and front-end performance checks, structured logs, accessibility review, deployment, and GitHub publication remain.
+- [ ] Database and front-end performance checks, structured logs, accessibility review, and deployment remain.
 
 ## Milestone 1 — Foundation, routing, and layouts
 
@@ -216,7 +215,5 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 
 ## GitHub setup
 
-- [ ] Create/publish the `blackwatermelon0000/campusmart` repository after authenticating the GitHub CLI as `blackwatermelon0000`.
-- [ ] Confirm the public repository contains setup, environment, seed, and test instructions, and excludes local environment files and uploads.
-
-The GitHub CLI is signed in to `blackwatermelon0000`; public repository setup is ready.
+- [x] Create and publish the public [`blackwatermelon0000/campusmart`](https://github.com/blackwatermelon0000/campusmart) repository.
+- [x] Verify setup, environment, seed, and test instructions are included, while local environment files and uploads stay excluded.

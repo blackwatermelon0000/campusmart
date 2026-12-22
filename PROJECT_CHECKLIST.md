@@ -1,6 +1,6 @@
 # CampusMart project checklist
 
-Use this as the source-of-truth checklist for the application and GitHub setup. A checked item means it is implemented; a page that only displays demo or placeholder content is not a completed full-stack feature. The final report and presentation are handled separately using [REPORT_GUIDE.md](./REPORT_GUIDE.md) and [PRESENTATION_GUIDE.md](./PRESENTATION_GUIDE.md).
+Use this as the source-of-truth checklist for the application and GitHub setup. A checked item means it is implemented; a page that only displays demo or placeholder content is not a completed full-stack feature. The final report and presentation are prepared separately.
 
 ## Keep the implementation simple
 

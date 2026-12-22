@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withRequestLogging } from "@/lib/request-logging";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export const GET = withRequestLogging("/api/health", async (_request: Request) => {
+  void _request;
   if (!process.env.DATABASE_URL) {
     return NextResponse.json(
       {
@@ -28,4 +30,4 @@ export async function GET() {
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
-}
+});

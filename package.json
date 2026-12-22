@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test tests/auth-redirect.test.ts tests/product-input.test.ts tests/product-images.test.ts tests/products.test.ts",
+    "test": "tsx --test tests/auth-redirect.test.ts tests/product-input.test.ts tests/product-images.test.ts tests/products.test.ts tests/request-logging.test.ts",
     "test:concurrency": "tsx scripts/test-reservations.ts",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
@@ -21,7 +21,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "test:e2e": "playwright test",
-    "db:explain": "tsx scripts/explain-queries.ts"
+    "db:explain": "tsx scripts/explain-queries.ts",
+    "perf:lighthouse": "lighthouse"
   },
   "overrides": {
     "effect": "3.22.6",
@@ -45,6 +46,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "lighthouse": "^12.8.2",
     "prisma": "^7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",

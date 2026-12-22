@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicProductsAfterCursor } from "@/lib/catalogue";
+import { withRequestLogging } from "@/lib/request-logging";
 
-export async function GET(request: NextRequest) {
+export const GET = withRequestLogging(
+  "/api/products",
+  async (request: NextRequest) => {
   const query = request.nextUrl.searchParams.get("q") ?? "";
   const category = request.nextUrl.searchParams.get("category") ?? undefined;
   const cursor = request.nextUrl.searchParams.get("cursor");
@@ -24,13 +27,14 @@ export async function GET(request: NextRequest) {
   const page = results.slice(0, 5);
   const nextCursor = results.length > 5 ? page[page.length - 1].id : null;
 
-  return NextResponse.json({
-    products: page.map(({ id, title, priceCents, image }) => ({
-      id,
-      title,
-      priceCents,
-      image,
-    })),
-    nextCursor,
-  });
-}
+    return NextResponse.json({
+      products: page.map(({ id, title, priceCents, image }) => ({
+        id,
+        title,
+        priceCents,
+        image,
+      })),
+      nextCursor,
+    });
+  },
+);

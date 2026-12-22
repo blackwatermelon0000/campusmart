@@ -1,6 +1,6 @@
 import { UserRole } from "@/generated/prisma/client";
 import { requireRole } from "@/lib/auth";
-import { WorkspaceNavigation } from "@/components/navigation";
+import { WorkspaceNavigation } from "@/components/workspace-navigation";
 import { SignOutButton } from "@/components/sign-out-button";
 
 const items = [

@@ -105,6 +105,115 @@ export function publicProductWhere(
 }
 
 type ProductSort = "name" | "price-asc" | "price-desc" | "newest";
+type CursorDirection = "after" | "before";
+
+type CatalogueCursorPage = {
+  products: Product[];
+  total: number;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  previousCursor: string | null;
+  nextCursor: string | null;
+};
+
+function getProductOrderBy(
+  sort: ProductSort,
+  reverse = false,
+): Prisma.ProductOrderByWithRelationInput[] {
+  if (sort === "price-asc") {
+    return reverse
+      ? [{ priceCents: "desc" }, { id: "desc" }]
+      : [{ priceCents: "asc" }, { id: "asc" }];
+  }
+  if (sort === "price-desc") {
+    return reverse
+      ? [{ priceCents: "asc" }, { id: "desc" }]
+      : [{ priceCents: "desc" }, { id: "asc" }];
+  }
+  if (sort === "newest") {
+    return reverse
+      ? [{ createdAt: "asc" }, { id: "asc" }]
+      : [{ createdAt: "desc" }, { id: "desc" }];
+  }
+  return reverse
+    ? [{ title: "desc" }, { id: "desc" }]
+    : [{ title: "asc" }, { id: "asc" }];
+}
+
+function getCursorWhere(
+  sort: ProductSort,
+  direction: CursorDirection,
+  cursor: {
+    id: string;
+    title: string;
+    priceCents: number;
+    createdAt: Date;
+  },
+): Prisma.ProductWhereInput {
+  const after = direction === "after";
+
+  if (sort === "name") {
+    return after
+      ? {
+          OR: [
+            { title: { gt: cursor.title } },
+            { title: cursor.title, id: { gt: cursor.id } },
+          ],
+        }
+      : {
+          OR: [
+            { title: { lt: cursor.title } },
+            { title: cursor.title, id: { lt: cursor.id } },
+          ],
+        };
+  }
+
+  if (sort === "price-asc") {
+    return after
+      ? {
+          OR: [
+            { priceCents: { gt: cursor.priceCents } },
+            { priceCents: cursor.priceCents, id: { gt: cursor.id } },
+          ],
+        }
+      : {
+          OR: [
+            { priceCents: { lt: cursor.priceCents } },
+            { priceCents: cursor.priceCents, id: { lt: cursor.id } },
+          ],
+        };
+  }
+
+  if (sort === "price-desc") {
+    return after
+      ? {
+          OR: [
+            { priceCents: { lt: cursor.priceCents } },
+            { priceCents: cursor.priceCents, id: { gt: cursor.id } },
+          ],
+        }
+      : {
+          OR: [
+            { priceCents: { gt: cursor.priceCents } },
+            { priceCents: cursor.priceCents, id: { lt: cursor.id } },
+          ],
+        };
+  }
+
+  return after
+    ? {
+        OR: [
+          { createdAt: { lt: cursor.createdAt } },
+          { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+        ],
+      }
+    : {
+        OR: [
+          { createdAt: { gt: cursor.createdAt } },
+          { createdAt: cursor.createdAt, id: { gt: cursor.id } },
+        ],
+      };
+}
 
 const getCachedCataloguePage = unstable_cache(
   async (
@@ -117,20 +226,12 @@ const getCachedCataloguePage = unstable_cache(
     pageSize: number,
   ) => {
     const where = publicProductWhere(query, category, minimumCents, maximumCents);
-    const orderBy: Prisma.ProductOrderByWithRelationInput[] =
-      sort === "price-asc"
-        ? [{ priceCents: "asc" }, { id: "asc" }]
-        : sort === "price-desc"
-          ? [{ priceCents: "desc" }, { id: "asc" }]
-          : sort === "newest"
-            ? [{ createdAt: "desc" }, { id: "desc" }]
-            : [{ title: "asc" }, { id: "asc" }];
 
     const total = await prisma.product.count({ where });
     const records = await prisma.product.findMany({
       where,
       select: publicProductSelect,
-      orderBy,
+      orderBy: getProductOrderBy(sort),
       skip: (page - 1) * pageSize,
       take: pageSize,
     });
@@ -165,6 +266,89 @@ export function getCataloguePage({
     maximumCents,
     sort,
     page,
+    pageSize,
+  );
+}
+
+const getCachedCatalogueCursorPage = unstable_cache(
+  async (
+    query: string,
+    category: string,
+    minimumCents: number,
+    maximumCents: number | null,
+    sort: ProductSort,
+    cursor: string | null,
+    direction: CursorDirection,
+    pageSize: number,
+  ): Promise<CatalogueCursorPage | null> => {
+    const where = publicProductWhere(query, category, minimumCents, maximumCents);
+    const total = await prisma.product.count({ where });
+    const cursorRecord = cursor
+      ? await prisma.product.findFirst({
+          where: { AND: [where, { id: cursor }] },
+          select: { id: true, title: true, priceCents: true, createdAt: true },
+        })
+      : null;
+
+    if (cursor && !cursorRecord) return null;
+
+    const records = await prisma.product.findMany({
+      where: cursorRecord
+        ? { AND: [where, getCursorWhere(sort, direction, cursorRecord)] }
+        : where,
+      select: publicProductSelect,
+      orderBy: getProductOrderBy(sort, direction === "before"),
+      take: pageSize + 1,
+    });
+    const hasExtra = records.length > pageSize;
+    const pageRecords = records.slice(0, pageSize);
+    if (direction === "before") pageRecords.reverse();
+    const products = pageRecords.map(toProduct);
+    const hasPrevious =
+      direction === "after" ? cursorRecord !== null : hasExtra;
+    const hasNext =
+      direction === "before" ? cursorRecord !== null : hasExtra;
+
+    return {
+      products,
+      total,
+      hasPrevious,
+      hasNext,
+      previousCursor: hasPrevious ? products[0]?.id ?? null : null,
+      nextCursor: hasNext ? products[products.length - 1]?.id ?? null : null,
+    };
+  },
+  ["campusmart-public-catalogue-cursor-v1"],
+  { revalidate: 60, tags: ["products", "catalogue", "vendors", "categories"] },
+);
+
+export function getCatalogueCursorPage({
+  query = "",
+  category = "",
+  minimumCents = 0,
+  maximumCents = null,
+  sort = "name",
+  cursor = null,
+  direction = "after",
+  pageSize = 12,
+}: {
+  query?: string;
+  category?: string;
+  minimumCents?: number;
+  maximumCents?: number | null;
+  sort?: ProductSort;
+  cursor?: string | null;
+  direction?: CursorDirection;
+  pageSize?: number;
+}) {
+  return getCachedCatalogueCursorPage(
+    query,
+    category,
+    minimumCents,
+    maximumCents,
+    sort,
+    cursor,
+    direction,
     pageSize,
   );
 }

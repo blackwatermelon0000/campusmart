@@ -102,3 +102,39 @@ test("registers a buyer, browses a listing, reserves it, and opens the order", a
   await expect(page.getByRole("heading", { name: product.title })).toBeVisible();
   await expect(page.getByText(/reserved/)).toBeVisible();
 });
+
+test("moves through the catalogue with keyset cursors", async ({ page }) => {
+  for (const sort of ["name", "price-asc", "price-desc"]) {
+    const url = sort === "name" ? "/products" : `/products?sort=${sort}`;
+    await page.goto(url);
+    const firstPageTitles = await page
+      .locator(".product-card h3")
+      .allTextContents();
+
+    await expect(page.getByText(/Page 1 of \d+/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Next" })).toHaveAttribute(
+      "href",
+      /after=/,
+    );
+    await page.getByRole("link", { name: "Next" }).click();
+
+    await expect(page.getByText(/Page 2 of \d+/)).toBeVisible();
+    const secondPageTitles = await page
+      .locator(".product-card h3")
+      .allTextContents();
+    assert.notDeepEqual(secondPageTitles, firstPageTitles);
+
+    await page.getByRole("link", { name: "Previous" }).click();
+    await expect(page.getByText(/Page 1 of \d+/)).toBeVisible();
+    assert.deepEqual(
+      await page.locator(".product-card h3").allTextContents(),
+      firstPageTitles,
+    );
+  }
+
+  await page.goto("/products?after=missing-product&page=2");
+  await expect(page.getByRole("status")).toHaveText(
+    "That page changed. Showing the first page instead.",
+  );
+  await expect(page.getByText(/Page 1 of \d+/)).toBeVisible();
+});

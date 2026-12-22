@@ -1,10 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { withRequestLogging } from "@/lib/request-logging";
 
 const cacheTags = ["products", "catalogue", "vendors", "categories", "reviews"];
 
-export async function POST(request: Request) {
+export const POST = withRequestLogging(
+  "/api/revalidate",
+  async (request: Request) => {
   const secret = process.env.REVALIDATION_SECRET;
   if (!secret) {
     return NextResponse.json(
@@ -34,8 +37,9 @@ export async function POST(request: Request) {
     revalidateTag(tag, "max");
   }
 
-  return NextResponse.json(
-    { revalidated: true, tags: cacheTags },
-    { headers: { "Cache-Control": "no-store" } },
-  );
-}
+    return NextResponse.json(
+      { revalidated: true, tags: cacheTags },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  },
+);

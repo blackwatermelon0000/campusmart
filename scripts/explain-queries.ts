@@ -40,10 +40,10 @@ try {
       status: ProductStatus.PUBLISHED,
       vendor: { status: VendorStatus.APPROVED },
     },
-    orderBy: { id: "asc" },
+    orderBy: [{ title: "asc" }, { id: "asc" }],
     skip: 1199,
     take: 1,
-    select: { id: true },
+    select: { id: true, title: true },
   });
   if (!cursor[0]) {
     throw new Error("The seeded catalogue is too small for a deep-page comparison.");
@@ -88,19 +88,20 @@ try {
      FROM products p
      JOIN vendors v ON v.id = p.vendor_id
      WHERE p.status = 'published' AND v.status = 'approved'
-     ORDER BY p.id ASC
+     ORDER BY p.title ASC, p.id ASC
      LIMIT 12 OFFSET 1200`,
   );
   await explain(
-    "Deep catalogue page using the keyset cursor",
+    "Deep catalogue page using the catalogue keyset cursor",
     `SELECT p.id
      FROM products p
      JOIN vendors v ON v.id = p.vendor_id
      WHERE p.status = 'published'
        AND v.status = 'approved'
-       AND p.id > $1
-     ORDER BY p.id ASC
+       AND (p.title > $1 OR (p.title = $1 AND p.id > $2))
+     ORDER BY p.title ASC, p.id ASC
      LIMIT 12`,
+    cursor[0].title,
     cursor[0].id,
   );
 } finally {

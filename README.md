@@ -36,11 +36,22 @@ npm run test:e2e
 npm run typecheck
 npm run build
 npm run db:explain
+npm run perf:lighthouse -- http://localhost:3001/
 npm run db:studio
 npm run db:down
 ```
 
 `npm run db:explain` runs read-only local `EXPLAIN ANALYZE` checks for catalogue, search, order-history, OFFSET, and keyset queries. Results vary by machine and database cache. The PostgreSQL adapter allows up to five connections per app process; serverless hosting may require the provider's shared connection pooler.
+
+API and upload Route Handlers write one-line JSON logs with route, method, response status, and handler duration. Prisma logs only durations for queries over 100 ms; it does not log query text or parameters. Server-rendered page and Server Action timings are not currently instrumented.
+
+For Lighthouse, first build and run the production server on port 3001. In PowerShell, set `CHROME_PATH` to Playwright's installed Chromium with `$env:CHROME_PATH = (node -e "console.log(require('@playwright/test').chromium.executablePath())")`, then run:
+
+```powershell
+npm run perf:lighthouse -- http://localhost:3001/ --form-factor=mobile --only-categories=performance,seo,accessibility
+npm run perf:lighthouse -- http://localhost:3001/products --form-factor=mobile --only-categories=performance,seo,accessibility
+npm run perf:lighthouse -- http://localhost:3001/products/product-1990 --form-factor=mobile --only-categories=performance,seo,accessibility
+```
 
 ## Routes
 
@@ -76,7 +87,7 @@ Route groups such as `(market)`, `(auth)`, `(buyer)`, `(vendor)` and `(admin)` o
 
 ## Current demo limits
 
-The local PostgreSQL database has been migrated and seeded with 500 users, 50 vendors, 2,000 products, and 5,000 orders. Public marketplace pages and product APIs query PostgreSQL and show only published products from approved vendors. Registration and login hash passwords, create signed HTTP-only sessions, and restrict buyer, vendor, and admin areas by role. Buyers can reserve in-stock items, view their own orders, save products, and review items after a completed order. Approved vendors can manage their listings, upload up to five JPEG, PNG, or WebP images per product (5 MB each), and update orders for their products; admins can approve pending shops. Uploads are stored in the local `uploads/products` directory, which is intentionally ignored by Git. The buyer overview shows recent orders and saved products. New vendor accounts start pending approval. Rate limiting is process-local, suitable for this local class project but not shared across multiple app servers. Unit tests, the reservation-concurrency test, the automated registration-to-order browser flow, and vendor image upload/serving have been checked. Basic keyboard, form-label, focus, contrast, semantic, and image-alt checks have been reviewed. Local database query plans have been checked; Lighthouse/bundle analysis, structured request logs, and production deployment remain. The source is public at [github.com/blackwatermelon0000/campusmart](https://github.com/blackwatermelon0000/campusmart). The final report and presentation are prepared separately.
+The local PostgreSQL database has been migrated and seeded with 500 users, 50 vendors, 2,000 products, and 5,000 orders. Public marketplace pages and product APIs query PostgreSQL and show only published products from approved vendors. Registration and login hash passwords, create signed HTTP-only sessions, and restrict buyer, vendor, and admin areas by role. Buyers can reserve in-stock items, view their own orders, save products, and review items after a completed order. Approved vendors can manage their listings, upload up to five JPEG, PNG, or WebP images per product (5 MB each), and update orders for their products; admins can approve pending shops. Uploads are stored in the local `uploads/products` directory, which is intentionally ignored by Git. The buyer overview shows recent orders and saved products. New vendor accounts start pending approval. Rate limiting is process-local, suitable for this local class project but not shared across multiple app servers. Unit tests, the reservation-concurrency test, the automated registration-to-order browser flow, and vendor image upload/serving have been checked. Basic keyboard, form-label, focus, contrast, semantic, and image-alt checks have been reviewed. Local database plans, keyset catalogue navigation, and structured API logs are implemented. Mobile Lighthouse scores and full request-duration instrumentation remain below/incomplete against the rubric; deployment needs an authorized production host and database. The source is public at [github.com/blackwatermelon0000/campusmart](https://github.com/blackwatermelon0000/campusmart). The final report and presentation are prepared separately.
 
 ## Environment variables
 

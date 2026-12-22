@@ -13,7 +13,22 @@ function createPrismaClient() {
   }
 
   const adapter = new PrismaPg({ connectionString, max: 5 });
-  return new PrismaClient({ adapter });
+  const client = new PrismaClient({
+    adapter,
+    log: [{ emit: "event", level: "query" }],
+  });
+  client.$on("query", (query) => {
+    if (query.duration >= 100) {
+      console.warn(
+        JSON.stringify({
+          event: "database.slow_query",
+          durationMs: query.duration,
+          thresholdMs: 100,
+        }),
+      );
+    }
+  });
+  return client;
 }
 
 export const prisma = globalForPrisma.campusmartPrisma ?? createPrismaClient();

@@ -11,7 +11,7 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 
 ## Remaining work in a simple order
 
-1. Finish front-end performance checks and structured request logging.
+1. Improve mobile performance toward the assignment target; current local Lighthouse runs are below it.
 2. Deploy only after an authorized hosting provider and production database are available.
 
 ## Current status
@@ -36,7 +36,9 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 - [x] Basic keyboard, labels, focus visibility, contrast, semantic structure, and image alternatives have been reviewed.
 - [x] An automated browser flow registers a buyer, browses a listing, reserves it, and opens the order.
 - [x] Local EXPLAIN ANALYZE plans compare catalogue, order-history, search, OFFSET, and keyset queries.
-- [ ] Lighthouse/bundle checks, structured request logs, and deployment remain.
+- [x] The numbered web catalogue uses keyset cursors for all three sort options; browser tests cover next, previous, and stale cursors.
+- [x] API and upload Route Handlers log structured status/duration events; slow Prisma queries log duration without SQL or parameters.
+- [ ] Mobile Lighthouse targets are not yet met; production deployment still needs an authorized host and database.
 
 ## Milestone 1 — Foundation, routing, and layouts
 
@@ -180,19 +182,20 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 
 ### M4.1 Database performance
 
-- [x] Run `npm run db:explain` for five local query plans; the sample search took about 32 ms and deep OFFSET about 40 ms in the latest run, while buyer history and keyset took under 1 ms. These are local measurements, not deployment benchmarks.
+- [x] Run `npm run db:explain` for five local query plans; the latest sample search took about 30 ms, deep OFFSET about 35 ms, and the matching title/id keyset page about 3 ms. These are local measurements, not deployment benchmarks.
 - [ ] Identify three repeatably slow query candidates; this seeded run showed only two candidates over 10 ms, and timings varied between runs.
 - [x] Review existing indexes: buyer history uses its buyer/created-at index and keyset pagination uses the product primary-key index; no extra index is justified by this small seeded dataset.
 - [ ] Fix and measure an N+1 query. Review found no per-row Prisma query loop, so do not add an artificial N+1 just to benchmark it.
 - [x] Configure the PostgreSQL adapter pool with a five-connection per-process maximum; serverless deployments still need a provider-managed pooler or an appropriately sized shared pool.
-- [ ] Convert the numbered web catalogue from OFFSET pagination to keyset pagination. The public products API already supports a cursor; `npm run db:explain` compares its deep-page query with OFFSET.
+- [x] Convert numbered web catalogue navigation to keyset cursors for name and price sorting; browser tests verify moving forward/back and stale-cursor fallback.
 
 ### M4.2 Front-end performance
 
-- [ ] Run mobile Lighthouse on home, product, and catalogue pages.
-- [ ] Target Performance 85+, SEO 95+, Accessibility 90+, LCP under 2.5s, and CLS under 0.1.
-- [ ] Run bundle analysis, identify the largest Client Component bundle, and reduce it.
-- [ ] Record before/after measurements.
+- [x] Run mobile Lighthouse on home, product, and catalogue pages.
+- [ ] Target Performance 85+, SEO 95+, Accessibility 90+, LCP under 2.5s, and CLS under 0.1. Latest local scores: home 65/100, catalogue 71/100, product 71/100 Performance; SEO 100 on all three; Accessibility 100/98/100; LCP 2.5/2.8/2.6s; CLS 0 on all three. Results varied between runs.
+- [x] Split workspace navigation from the marketplace client module and remove the unused Geist Mono font; current app navigation chunks total about 22.5 KiB raw, excluding shared framework chunks.
+- [ ] Finish bundle attribution and achieve the performance/LCP targets; local mobile runs show high, noisy main-thread blocking.
+- [x] Record Lighthouse results and local chunk sizes; a controlled before/after comparison remains outstanding.
 
 ### M4.3 Deployment
 
@@ -202,9 +205,9 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 
 ### M4.4 Monitoring
 
-- [ ] Add structured server logs with request duration.
+- [ ] Add structured duration logs for all server requests. API/upload Route Handlers now emit method, route template, status, and handler duration; page and Server Action timing is not instrumented.
 - [x] Make `/api/health` perform a real database ping.
-- [ ] Add slow-query logging or capture `pg_stat_statements` evidence.
+- [x] Log Prisma query durations above 100 ms without SQL text or parameters.
 
 ## Non-functional requirements and tests
 

@@ -1,5 +1,8 @@
 import { ProductGrid, PageHeading } from "@/components/marketplace";
-import { getCataloguePage, getPublicCategories } from "@/lib/catalogue";
+import {
+  getCatalogueCursorPage,
+  getPublicCategories,
+} from "@/lib/catalogue";
 import Link from "next/link";
 
 type SearchParams = Promise<{
@@ -9,6 +12,8 @@ type SearchParams = Promise<{
   max?: string;
   sort?: string;
   page?: string;
+  after?: string;
+  before?: string;
 }>;
 
 export const revalidate = 60;
@@ -21,6 +26,8 @@ function readNonNegativeInteger(value?: string): number | undefined {
 }
 
 function buildPageUrl(
+  cursor: string,
+  direction: "after" | "before",
   page: number,
   params: Awaited<SearchParams>,
 ): string {
@@ -30,6 +37,7 @@ function buildPageUrl(
     if (value) pageParams.set(key, value);
   }
   pageParams.set("page", String(page));
+  pageParams.set(direction, cursor);
   return `/products?${pageParams.toString()}`;
 }
 
@@ -54,26 +62,35 @@ export default async function ProductsPage({
     minimumCents: (minimum ?? 0) * 100,
     maximumCents: maximum === undefined ? null : maximum * 100,
     sort,
-    page: 1,
     pageSize,
   } as const;
+  const direction = params.before ? "before" : "after";
+  const cursor = params.before ?? params.after ?? null;
   const [results, categories] = await Promise.all([
-    getCataloguePage(pageOptions),
+    getCatalogueCursorPage({ ...pageOptions, cursor, direction }),
     getPublicCategories(),
   ]);
-  const pageCount = Math.max(1, Math.ceil(results.total / pageSize));
-  const currentPage = Math.min(Math.max(1, requestedPage), pageCount);
-  const pageResults =
-    currentPage === pageOptions.page
-      ? results
-      : await getCataloguePage({ ...pageOptions, page: currentPage });
+  const fallbackResults = results
+    ? null
+    : await getCatalogueCursorPage({ ...pageOptions, cursor: null });
+  const pageResults = results ?? fallbackResults;
+  if (!pageResults) {
+    throw new Error("The catalogue page could not be loaded.");
+  }
+  const pageCount = Math.max(1, Math.ceil(pageResults.total / pageSize));
+  const currentPage = results
+    ? Math.min(Math.max(1, requestedPage), pageCount)
+    : 1;
 
   return (
     <section className="page-shell">
       <PageHeading
         title={query ? `Results for “${query}”` : "Explore the marketplace"}
-        intro={`${results.total} campus listing${results.total === 1 ? "" : "s"} to browse.`}
+        intro={`${pageResults.total} campus listing${pageResults.total === 1 ? "" : "s"} to browse.`}
       />
+      {!results && cursor && (
+        <p role="status">That page changed. Showing the first page instead.</p>
+      )}
       <form className="toolbar" action="/products">
         {query && <input type="hidden" name="q" value={query} />}
         <label>
@@ -118,9 +135,31 @@ export default async function ProductsPage({
       <ProductGrid products={pageResults.products} />
       {pageCount > 1 && (
         <nav className="pagination" aria-label="Product pages">
-          {currentPage > 1 && <Link href={buildPageUrl(currentPage - 1, params)}>Previous</Link>}
+          {pageResults.hasPrevious && pageResults.previousCursor && (
+            <Link
+              href={buildPageUrl(
+                pageResults.previousCursor,
+                "before",
+                currentPage - 1,
+                params,
+              )}
+            >
+              Previous
+            </Link>
+          )}
           <span>Page {currentPage} of {pageCount}</span>
-          {currentPage < pageCount && <Link href={buildPageUrl(currentPage + 1, params)}>Next</Link>}
+          {pageResults.hasNext && pageResults.nextCursor && (
+            <Link
+              href={buildPageUrl(
+                pageResults.nextCursor,
+                "after",
+                currentPage + 1,
+                params,
+              )}
+            >
+              Next
+            </Link>
+          )}
         </nav>
       )}
     </section>

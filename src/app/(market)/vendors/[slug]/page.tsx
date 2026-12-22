@@ -19,6 +19,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: vendor.name,
     description: `Browse products from ${vendor.name} on CampusMart.`,
+    openGraph: {
+      images: [vendor.listings[0]?.image ?? "/products/books.svg"],
+    },
   };
 }
 

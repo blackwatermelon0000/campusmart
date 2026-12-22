@@ -19,7 +19,9 @@
     "db:down": "docker compose stop",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test:e2e": "playwright test",
+    "db:explain": "tsx scripts/explain-queries.ts"
   },
   "overrides": {
     "effect": "3.22.6",
@@ -36,6 +38,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

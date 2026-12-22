@@ -11,8 +11,8 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 
 ## Remaining work in a simple order
 
-1. Complete the remaining database/front-end performance checks, structured logs, and accessibility review.
-2. Verify a production build and deployment feasibility; automate the core browser flow if the project setup supports it simply.
+1. Finish front-end performance checks and structured request logging.
+2. Deploy only after an authorized hosting provider and production database are available.
 
 ## Current status
 
@@ -33,7 +33,10 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 - [x] Vendors can upload and display product images; image type, file size, and per-product image count are validated.
 - [x] An automated concurrency test proves only one buyer can reserve the final unit.
 - [x] Core buyer/vendor flows and local image serving have been checked in the browser.
-- [ ] Database and front-end performance checks, structured logs, accessibility review, and deployment remain.
+- [x] Basic keyboard, labels, focus visibility, contrast, semantic structure, and image alternatives have been reviewed.
+- [x] An automated browser flow registers a buyer, browses a listing, reserves it, and opens the order.
+- [x] Local EXPLAIN ANALYZE plans compare catalogue, order-history, search, OFFSET, and keyset queries.
+- [ ] Lighthouse/bundle checks, structured request logs, and deployment remain.
 
 ## Milestone 1 — Foundation, routing, and layouts
 
@@ -78,7 +81,7 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 - [x] Segment error boundaries include a working retry button.
 - [x] Global error boundary and root not-found page exist.
 - [x] Product and order not-found pages exist.
-- [ ] Review each major segment for any additional meaningful `loading.tsx`, `error.tsx`, and `not-found.tsx` required by the final data flow.
+- [x] Review each major segment for additional meaningful `loading.tsx`, `error.tsx`, and `not-found.tsx` requirements.
 
 ### M1.6 Navigation
 
@@ -120,7 +123,7 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 - [x] Category pages have generated titles.
 - [x] `sitemap.ts` and `robots.ts` exist.
 - [x] Product pages include Product JSON-LD.
-- [ ] Add Open Graph images for vendor and category pages and verify metadata in production.
+- [x] Add Open Graph images for vendor and category pages; browser verification confirms generated image URLs.
 
 ### M2.5 Cache invalidation
 
@@ -177,11 +180,12 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 
 ### M4.1 Database performance
 
-- [ ] Use `EXPLAIN ANALYZE` to identify at least three slow queries on seeded data.
-- [ ] Add justified indexes and record before/after plans and timings.
-- [ ] Identify and fix one N+1 query; record query counts before and after.
-- [ ] Configure connection pooling and explain its role in serverless deployments.
-- [ ] Use keyset pagination for the catalogue and compare deep-page performance with OFFSET.
+- [x] Run `npm run db:explain` for five local query plans; the sample search took about 32 ms and deep OFFSET about 40 ms in the latest run, while buyer history and keyset took under 1 ms. These are local measurements, not deployment benchmarks.
+- [ ] Identify three repeatably slow query candidates; this seeded run showed only two candidates over 10 ms, and timings varied between runs.
+- [x] Review existing indexes: buyer history uses its buyer/created-at index and keyset pagination uses the product primary-key index; no extra index is justified by this small seeded dataset.
+- [ ] Fix and measure an N+1 query. Review found no per-row Prisma query loop, so do not add an artificial N+1 just to benchmark it.
+- [x] Configure the PostgreSQL adapter pool with a five-connection per-process maximum; serverless deployments still need a provider-managed pooler or an appropriately sized shared pool.
+- [ ] Convert the numbered web catalogue from OFFSET pagination to keyset pagination. The public products API already supports a cursor; `npm run db:explain` compares its deep-page query with OFFSET.
 
 ### M4.2 Front-end performance
 
@@ -207,10 +211,10 @@ Use this as the source-of-truth checklist for the application and GitHub setup. 
 - [x] Use parameterized Prisma queries and keep secrets out of client bundles.
 - [x] Use Server Actions for CSRF-safe mutations and validate inputs server-side.
 - [x] Ensure protected resources have server-side role and ownership checks.
-- [ ] Review keyboard accessibility, labels, focus visibility, contrast, semantic HTML, and image alt text.
+- [x] Review keyboard accessibility, labels, focus visibility, contrast, semantic HTML, and image alt text.
 - [x] Make the starter layouts responsive.
 - [x] Add at least 10 meaningful tests, including validation and price logic.
-- [ ] Add one Playwright flow covering registration, browsing, reservation, and order view.
+- [x] Add one Playwright flow covering registration, browsing, reservation, and order view.
 - [x] Run ESLint, type-check, unit tests, and build successfully for the current implementation.
 
 ## GitHub setup

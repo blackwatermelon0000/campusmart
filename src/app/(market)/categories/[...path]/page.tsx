@@ -15,8 +15,22 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { path } = await params;
-  const category = await getPublicCategory(path.join("/"));
-  return { title: category?.name ?? "Category" };
+  const categoryPath = path.join("/");
+  const category = await getPublicCategory(categoryPath);
+  if (!category) return { title: "Category" };
+
+  const results = await getCataloguePage({
+    category: categoryPath,
+    sort: "newest",
+    pageSize: 1,
+  });
+  return {
+    title: category.name,
+    description: `Browse ${category.name} listings from your campus community.`,
+    openGraph: {
+      images: [results.products[0]?.image ?? "/products/books.svg"],
+    },
+  };
 }
 
 export default async function CategoryPage({ params }: Props) {

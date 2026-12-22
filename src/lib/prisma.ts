@@ -12,7 +12,7 @@ function createPrismaClient() {
     throw new Error("DATABASE_URL must be set before using the database.");
   }
 
-  const adapter = new PrismaPg({ connectionString });
+  const adapter = new PrismaPg({ connectionString, max: 5 });
   return new PrismaClient({ adapter });
 }
 

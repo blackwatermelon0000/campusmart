@@ -6,6 +6,7 @@
   --coffee: #704c37;
   --coffee-dark: #4e3325;
   --mustard: #c69a2c;
+  --focus-ring: #8a6200;
   --mustard-soft: #f5eccf;
   --green: #51745b;
   --green-dark: #3e5e48;
@@ -49,8 +50,10 @@ a {
 
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
-  outline: 3px solid var(--mustard);
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -108,6 +111,11 @@ input:focus-visible {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--cream);
+}
+
+.search-form:focus-within {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 
 .search-form span {

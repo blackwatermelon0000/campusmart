@@ -3,7 +3,13 @@ import Link from "next/link";
 import type { Product } from "@/lib/products";
 import { formatPrice } from "@/lib/products";
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  eagerImage = false,
+}: {
+  product: Product;
+  eagerImage?: boolean;
+}) {
   return (
     <article className="product-card">
       <Link
@@ -15,6 +21,7 @@ export function ProductCard({ product }: { product: Product }) {
           src={product.image}
           alt=""
           fill
+          loading={eagerImage ? "eager" : "lazy"}
           sizes="(max-width: 600px) 45vw, (max-width: 850px) 40vw, 260px"
         />
       </Link>
@@ -51,8 +58,12 @@ export function ProductGrid({ products }: { products: Product[] }) {
 
   return (
     <div className="product-grid">
-      {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+      {products.map((product, index) => (
+        <ProductCard
+          key={product.id}
+          product={product}
+          eagerImage={index === 0}
+        />
       ))}
     </div>
   );
